@@ -6,9 +6,10 @@
 ---
 
 [![OpenCore](https://img.shields.io/badge/OpenCore-1.0.9-blue.svg?style=for-the-badge&logo=apple)](https://github.com/acidanthera/OpenCorePkg)
-[![EFI Version](https://img.shields.io/badge/EFI%20Version-v0.0.9-yellowgreen.svg?style=for-the-badge)](https://github.com/cost-12/Hackintosh-Samsung-Book-INTEL-CORE-I3-1115G4-11TH/releases)
-[![macOS Support](https://img.shields.io/badge/macOS-Sonoma%20--%20Tahoe%20(15.8.5%20Verified)-orange.svg?style=for-the-badge&logo=apple)](https://www.apple.com/macos/)
-[![Graphics](https://img.shields.io/badge/XePlus-v0.0.6%20(Metal%203)-purple.svg?style=for-the-badge&logo=intel)](https://github.com/b00t0x/WhateverXe)
+[![Stable EFI](https://img.shields.io/badge/Stable%20EFI-v0.0.9%20(XePlus)-yellowgreen.svg?style=for-the-badge)](https://github.com/cost-12/Hackintosh-Samsung-Book-INTEL-CORE-I3-1115G4-11TH/releases/tag/v0.0.9)
+[![Pre-Release EFI](https://img.shields.io/badge/Pre--Release-v0.0.10--beta.1%20(XeGfx)-orange.svg?style=for-the-badge)](https://github.com/cost-12/Hackintosh-Samsung-Book-INTEL-CORE-I3-1115G4-11TH/releases/tag/v0.0.10-beta.1)
+[![macOS Support](https://img.shields.io/badge/macOS-Sonoma%20--%20Tahoe%20(15.8.5%20Verified)-blue.svg?style=for-the-badge&logo=apple)](https://www.apple.com/macos/)
+[![Graphics](https://img.shields.io/badge/Graphics-XePlus%20%7C%20XeGfx%200.3.2-purple.svg?style=for-the-badge&logo=intel)](./Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md)
 [![Sleep](https://img.shields.io/badge/S0ix%20Deep%20Idle-PC10%2099%25-brightgreen.svg?style=for-the-badge)](https://github.com/labrouss/S0ixStandby)
 [![Status](https://img.shields.io/badge/Status-Daily%20Driver-brightgreen.svg?style=for-the-badge)](./Utils/Docs/STATUS_EFI_SAMSUNG_NP550XDA.md)
 
@@ -121,17 +122,59 @@ sudo rm -f /var/vm/sleepimage
 
 ---
 
-## 🧪 Alternative Graphics Stack: XeGfx `v0.3.2` (Validated via USB Test EFI)
+## 🧪 Pre-Release `v0.0.10-beta.1` — Alternative Graphics Stack: XeGfx `v0.3.2` (USB Test EFI)
 
-We have also validated **[XeGfx `v0.3.2`](https://github.com/rodgod-rr/XeGfx-intel-drivers)** (Linux `i915` + Intel GuC/HuC + Mesa ANV Vulkan + `NVMTLDriverXe` Metal 3 + Intel VideoToolbox decoders/encoders) on this exact **`8086:9A78`** Tiger Lake-U GPU using an isolated USB test EFI while keeping the internal `XePlus` EFI untouched as fallback:
+Alongside the stable **`v0.0.9` (`XePlus 0.0.6`)** daily-driver EFI on `main`, this repository now offers a validated **Pre-Release ([`v0.0.10-beta.1`](https://github.com/cost-12/Hackintosh-Samsung-Book-INTEL-CORE-I3-1115G4-11TH/releases/tag/v0.0.10-beta.1) / branch `xegfx-beta`)** built around **[XeGfx `v0.3.2`](https://github.com/rodgod-rr/XeGfx-intel-drivers)** for the **`8086:9A78`** Intel UHD G4 (48 EU) GPU.
 
-* **Full Intel Firmware & Engines:** `GuC 70.1.1` (submission + SLPC + RC6, `100–1250 MHz`), `HuC 7.9.3` authenticated, all 4 rings (`render`, `copy`, `video`, `video-enhance`) passing `xgprobe`, Metal 3 passing `mtlprobe` & `mtlbench` (`0` hangs / `0` failures across `315k+` frames).
-* **Complete Hardware Video Codecs:** **H.264** (8K decode / 4K encode at `84.5 fps` 1080p), **HEVC** (8K decode / 4K encode at `95.5 fps` 1080p), **VP9** (8K decode), and **AV1 8/10-bit** (4K decode, `467.8 fps` 720p native VideoToolbox) — unlocking hardware HEVC/VP9/AV1 unavailable under `XePlus`.
-* **Full S0ix Deep Idle (`PC10 = 99%`):** Achieved with `xeintelfbpower=229376` (eDP panel off + `refclk` off + display core **DC9**) + `-xefbsleep` + `-s0ixnogpureset`, waking cleanly from both `pmset` and lid-closed sleep with working brightness.
-* **Zero Dropped VBlanks in Transitions:** `-xegfxvmguard` (`192 MB` GPU page pool), `/Library/XeGfx-G15/sem-sonda`, and [`Utils/instalar_xegfx_boost_daemon.sh`](./Utils/instalar_xegfx_boost_daemon.sh) (`boost_us=1500`, `boost_hold_ms=600`).
+### How It Works (Architecture & Operating Methods)
+
+| Layer | Mechanism in `v0.0.10-beta.1` (`XeGfx v0.3.2`) |
+| :--- | :--- |
+| **Safe Dual-EFI Isolation** | `XeGfx` kexts in `/Library/Extensions` match **only** fake PCI `device-id = FFFF0000` injected by the pre-release USB EFI. Booting without the USB stick loads your internal `XePlus` (`v0.0.9`) EFI cleanly with zero XeGfx kexts loaded. |
+| **Kernel Driver & Intel Firmware** | Ported Linux **`i915 1.6.0`** (`XeGfx.kext`) running native Intel **`GuC 70.1.1`** (command submission, SLPC dynamic clock `100–1250 MHz`, RC6) and authenticated **`HuC 7.9.3`**, passing all 4 GPU rings (`render`, `copy`, `video`, `video-enhance`). |
+| **Metal 3 Translation Pipeline** | **`XeGfxAccel.kext`** + userland **`NVMTLDriverXe.bundle`** translates Metal AIR shaders → SPIR-V → **Mesa ANV Vulkan** (`libvulkan_intel.dylib`), exposing Metal 3 (`9216 MB` dynamic VRAM) with direct X-tiled scanout flips. |
+| **Hardware Video (VideoToolbox)** | **`libnmxvt.dylib`** registers hardware decoders (**H.264 8K, HEVC 8K, VP9 8K, AV1 8/10-bit 4K @ `467.8 fps` 720p**) and hardware encoders (**H.264 4K @ `84.5 fps` 1080p** & **HEVC 4K @ `95.5 fps` 1080p**). **`XeGfxWebKit.kext`** allows Safari's GPU process to use hardware decoding. |
+| **S0ix Deep Idle + DC9 (`PC10 = 99%`)** | **`XeGfxIntelFB.kext`** + `xeintelfbpower=229376 -xefbsleep` + `S0ixStandby` (`-s0ixnogpureset`) powers off the eDP panel/PLL/`refclk` and enters Display Core **DC9** during sleep, achieving **`CC7 = 99%` & `PC10 = 99%`** on both `pmset` and lid-closed sleep (`~2.0–2.4 s` wake, brightness preserved). |
+| **Boot Safety Guard** | `xegfxboot=1` + `/Library/XeGfx-G15/guarda.sh` tracks starts in NVRAM (`xegfx-boot-starts` / `xeintelfb-starts`) and confirms a healthy boot after 3 minutes of desktop frames, auto-disabling XeGfx after repeated crashes. |
+
+### ⚠️ Important Warnings: Performance, Shader Compilation & Limitations
+
+> [!WARNING]
+> **1. First Boot & First App Launch Are Slow (Shader Compilation Storm):**
+> Every time `XeGfx` is installed or updated, every Metal shader used by `WindowServer` and each application must be translated (`AIR → SPIR-V → Intel Gen12 ISA`) on the CPU. On the 2-core Core i3-1115G4, **the first 10–15 minutes feel noticeably sluggish/stuttery** while ~400 MB of disk caches build in `~/Library/Caches/nvmtl-xe` and `mesa_shader_cache`. **Do not force power off during first login.** From the **2nd boot onward**, cached shaders load from disk and the desktop becomes much smoother.
+
+> [!IMPORTANT]
+> **2. Recommended Post-Install Performance Tuning (Zero Dropped VBlanks):**
+> * **GPU Page Pool (`-xegfxvmguard`, included in pre-release EFI):** Raises the pre-zeroed GPU page pool from `64 MB` to **`192 MB`** on 12 GB RAM, eliminating multi-hundred-millisecond `sg_pages` allocation stalls.
+> * **Disable 5-Second SSD Polling (`sem-sonda`) & Agile GPU Clock Boost:** By default `guarda.sh` dumps `dmesg` and runs `sync` every 5 seconds for 1 hour, and default boost thresholds (`4000 µs / 200 ms`) drop clocks between animations (`2.86%` missed VBlanks). Running **`sudo bash ./Utils/instalar_xegfx_boost_daemon.sh instalar`** enables `/Library/XeGfx-G15/sem-sonda` (exits right after the 3-minute confirmation) and installs a lightweight `LaunchDaemon` (`debug.xeaccel_boost_us=1500`, `debug.xeaccel_boost_hold_ms=600` — active only when `xegfxboot=1` is present), dropping missed VBlanks to **`0.00%`** (`0` across `11,351` & `8,830` measured frames).
+> * **Transparency / Blur:** While shaders are compiling for the first time (or if you want maximum snappiness on 2C/4T), toggling *System Settings → Accessibility → Display → Reduce Transparency* helps immediately; once caches warm up, full transparency is usable.
+
+> [!CAUTION]
+> **3. Pre-Release Safety Rules & Known Caveats:**
+> * **Always test from a USB stick first** and keep your internal `v0.0.9` (`XePlus`) EFI untouched as a recovery fallback.
+> * **NEVER run `spindump` or `stackshot`** while `XeGfx` is loaded — known kernel panic hazard on Intel XeGfx.
+> * **AMFI is disabled (`amfi_get_out_of_my_way=1`) in this USB test pre-release** to accept `ADHOC=1` binaries (which can prevent new macOS TCC microphone/camera prompts). For daily use with **AMFI ON**, sign the binaries with a local certificate via **`XeGfx Setup.app`**.
+> * **CLI Encoders (`ffmpeg`) & VideoProc Converter AI:** Pure CLI tools that do not initialize Metal fail with `-12908` unless launched with `DYLD_INSERT_LIBRARIES=/Library/GPUBundles/nvmtl-xe/libnmxvt.dylib` (while `amfi_get_out_of_my_way=1` is active). Native Metal + VideoToolbox apps (Safari, QuickTime, AVFoundation) work automatically without any env vars.
+> * **Full Rollback Anytime:** `sudo bash /Library/XeGfx-G15/instalar.sh voltar` restores your pre-XeGfx `AuxiliaryKernelExtensions.kc` backup cleanly.
+
+### Quick Start for Pre-Release `v0.0.10-beta.1` (USB)
+
+1. Download **`EFI-Samsung-NP550XDA-v0.0.10-beta.1-XeGfx.zip`** from [Releases](https://github.com/cost-12/Hackintosh-Samsung-Book-INTEL-CORE-I3-1115G4-11TH/releases/tag/v0.0.10-beta.1), copy `EFI/` to a FAT32 USB stick, and populate `PlatformInfo -> Generic` SMBIOS fields (`MacBookAir9,1`).
+2. Boot from your **normal internal EFI (`XePlus`)**, download `XeGfx-0.3.2.zip` from [rodgod-rr/XeGfx-intel-drivers](https://github.com/rodgod-rr/XeGfx-intel-drivers/releases), and install:
+   ```bash
+   cd ~/Downloads/XeGfx-0.3.2
+   shasum -a 256 -c SHA256SUMS
+   sudo bash instalar.sh ensaio
+   sudo ADHOC=1 bash instalar.sh instalar
+   ```
+3. Reboot once on the internal EFI to verify normal boot, then boot from the **USB stick**, wait for the 3-minute boot confirmation (`xegfx-boot-starts=%00`) and initial shader cache warm-up, and apply the post-install tuning:
+   ```bash
+   sudo bash ./Utils/instalar_xegfx_boost_daemon.sh instalar
+   ```
+4. Reboot once more from the USB stick to experience cached shader performance, DC9 `PC10 = 99%` sleep, and zero-drop transitions.
 
 > [!TIP]
-> For the complete step-by-step setup, USB `config.plist` diff, `boot-args`, VideoProc/FFmpeg `DYLD_INSERT_LIBRARIES` commands, diagnostics, and rollback instructions, see **[`Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md`](./Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md)**.
+> For the full Portuguese walkthrough, exact `boot-args` breakdown, VideoProc/FFmpeg commands, diagnostic sysctls, and troubleshooting notes, read **[`Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md`](./Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md)**.
 
 ---
 
