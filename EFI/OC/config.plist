@@ -1557,28 +1557,10 @@
 			</dict>
 			<key>PciRoot(0x0)/Pci(0x2,0x0)</key>
 			<dict>
-				<key>AAPL,ig-platform-id</key>
+				<key>device-id</key>
 				<data>
-				AABJmg==
+				//8AAA==
 				</data>
-				<key>AAPL,slot-name</key>
-				<string>Internal@0,2,0</string>
-				<key>framebuffer-patch-enable</key>
-				<data>
-				AQAAAA==
-				</data>
-				<key>framebuffer-stolenmem</key>
-				<data>
-				AADAAw==
-				</data>
-				<key>framebuffer-unifiedmem</key>
-				<data>
-				AAAAwA==
-				</data>
-				<key>hda-gfx</key>
-				<string>onboard-1</string>
-				<key>model</key>
-				<string>Intel UHD Graphics</string>
 			</dict>
 			<key>PciRoot(0x0)/Pci(0x4,0x0)</key>
 			<dict>
@@ -1666,6 +1648,24 @@
 				<string>25.99.99</string>
 				<key>MinKernel</key>
 				<string>20.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>Any</string>
+				<key>BundlePath</key>
+				<string>XeGfxWebKit.kext</string>
+				<key>Comment</key>
+				<string>XeGfx Safari GPU process sandbox allowlist (USB test EFI only)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/XeGfxWebKit</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string></string>
 				<key>PlistPath</key>
 				<string>Contents/Info.plist</string>
 			</dict>
@@ -1875,7 +1875,7 @@
 				<key>Comment</key>
 				<string>XePlus 0.0.6 (Tiger Lake 8086:9A78)</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/XePlus</string>
 				<key>MaxKernel</key>
@@ -3315,7 +3315,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>debug=0x100 -allow3d -disablegfxfirmware -btleadv -btleadvnodupfilter -itlawdlamsdurx -itlawdlamsdutx -itlwmwpa3 -btleadvlocalkeys -btleadvirklist -wex-pmg4 -igfxdvmt keepsyms=1 nvme=-1 -wex-edp-wake-cycle -s0ixd3 -s0ixacnortc -s0ixecwake -s0ixecfilter -s0ixwifipm -s0ixhdapm s0ixhdapg=0 -s0ixlanpm -s0ixlpssd3 -s0ixl12 -s0ixclkpm s0ixecignore=66,f1 -s0ixsatad3 s0ixltrignore=0x44</string>
+				<string>-btleadv -btleadvnodupfilter -itlawdlamsdurx -itlawdlamsdutx -itlwmwpa3 -btleadvlocalkeys -btleadvirklist nvme=-1 -s0ixd3 -s0ixacnortc -s0ixecwake -s0ixecfilter -s0ixwifipm -s0ixhdapm s0ixhdapg=0 -s0ixlanpm -s0ixlpssd3 -s0ixl12 -s0ixclkpm s0ixecignore=66,f1 -s0ixsatad3 s0ixltrignore=0x44 -v debug=0x100 keepsyms=1 msgbuf=1048576 amfi_get_out_of_my_way=1 xegfxboot=1 -xefbsleep -s0ixnogpureset -xegfxvmguard xeintelfbpower=229376</string>
 				<key>csr-active-config</key>
 				<data>
 				AwgAAA==
