@@ -61,7 +61,7 @@ Verified on real hardware with **macOS 15.8.5 Sequoia (`24H350`)**, **OpenCore 1
 | :--- | :---: | :--- | :--- |
 | **macOS Boot & OpenCanopy** | ✅ **Working** | OpenCore `1.0.9` (`REL-109`) + `OcBinaryData` | Clean Apple-logo boot, `ocvalidate 1.0.9` = 0 issues, CapsLock & SdCard icons in OpenCanopy. |
 | **Metal & OpenGL Acceleration** | ✅ **Working** | `XePlus.kext` (`v0.0.6`) + `AMFIAnchor` (`0.1.2`) + `WhateverXe-Graphics` | Full 3D acceleration, `TGLCoherencyQualified = Yes`, Host Scheduler (`-disablegfxfirmware`). |
-| **Hardware Video Decode (VDA)** | ✅ **Working** | `AppleIntelTGLGraphicsVADriver` | Hardware HEVC & H.264 decoding (Safari, QuickTime, YouTube). |
+| **Hardware Video Decode (VDA)** | ✅ **Working** | `AppleIntelTGLGraphicsVADriver` | Hardware H.264 4K decode/encode (HEVC HW requires [`XeGfx v0.3.2`](./Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md)). |
 | **Display Brightness & PWM** | ✅ **Working** | `SSDT-PNLF.aml` (`_UID = 19`) + `XePlus` PWM restore | Native slider + post-wake `0xC8250`/`0xC8254` backlight restore (`17777` period). |
 | **Brightness Keys (Fn + F2 / F3)** | ✅ **Working** | `SSDT-SMSG.aml` (`_Q63`/`_Q64`) + `BrightnessKeys.kext` | Intercepts Samsung EC queries (`_Q63`/`_Q64` -> `_X63`/`_X64`) and notifies `GFX0.DD1F`. |
 | **Volume & Media Keys (Fn)** | ✅ **Working** | `SSDT-VOLKEYSS.aml` + `VoodooPS2Controller.kext` (`v2.3.7`) | Custom Samsung PS/2 scancodes and ADB mappings. |
@@ -118,6 +118,20 @@ sudo rm -f /var/vm/sleepimage
 >
 > * **Waking after closing the lid:** Open the lid and press any key (or the Power button) — `DeepIdleInputWake` wakes the system and `S0ixStandby` replays the EC lid-open query (`_Q5F`) so the display turns on immediately with zero glitches.
 > * **Optional fallback:** Legacy Display-Sleep-only scripts (`./Utils/ajustar_sleep_tampa.sh` and `./Utils/restaurar_sleep_padrao.sh`) remain in [`Utils/`](./Utils) if you ever prefer disabling system sleep completely.
+
+---
+
+## 🧪 Alternative Graphics Stack: XeGfx `v0.3.2` (Validated via USB Test EFI)
+
+We have also validated **[XeGfx `v0.3.2`](https://github.com/rodgod-rr/XeGfx-intel-drivers)** (Linux `i915` + Intel GuC/HuC + Mesa ANV Vulkan + `NVMTLDriverXe` Metal 3 + Intel VideoToolbox decoders/encoders) on this exact **`8086:9A78`** Tiger Lake-U GPU using an isolated USB test EFI while keeping the internal `XePlus` EFI untouched as fallback:
+
+* **Full Intel Firmware & Engines:** `GuC 70.1.1` (submission + SLPC + RC6, `100–1250 MHz`), `HuC 7.9.3` authenticated, all 4 rings (`render`, `copy`, `video`, `video-enhance`) passing `xgprobe`, Metal 3 passing `mtlprobe` & `mtlbench` (`0` hangs / `0` failures across `315k+` frames).
+* **Complete Hardware Video Codecs:** **H.264** (8K decode / 4K encode at `84.5 fps` 1080p), **HEVC** (8K decode / 4K encode at `95.5 fps` 1080p), **VP9** (8K decode), and **AV1 8/10-bit** (4K decode, `467.8 fps` 720p native VideoToolbox) — unlocking hardware HEVC/VP9/AV1 unavailable under `XePlus`.
+* **Full S0ix Deep Idle (`PC10 = 99%`):** Achieved with `xeintelfbpower=229376` (eDP panel off + `refclk` off + display core **DC9**) + `-xefbsleep` + `-s0ixnogpureset`, waking cleanly from both `pmset` and lid-closed sleep with working brightness.
+* **Zero Dropped VBlanks in Transitions:** `-xegfxvmguard` (`192 MB` GPU page pool), `/Library/XeGfx-G15/sem-sonda`, and [`Utils/instalar_xegfx_boost_daemon.sh`](./Utils/instalar_xegfx_boost_daemon.sh) (`boost_us=1500`, `boost_hold_ms=600`).
+
+> [!TIP]
+> For the complete step-by-step setup, USB `config.plist` diff, `boot-args`, VideoProc/FFmpeg `DYLD_INSERT_LIBRARIES` commands, diagnostics, and rollback instructions, see **[`Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md`](./Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md)**.
 
 ---
 
@@ -194,6 +208,7 @@ Expected: `REL-109-...`, `IOPMDeepIdleSupported = Yes`, `IOPMSystemSleepType = 7
 ## 📚 References & Community Credits
 
 * **[WhateverXe](https://github.com/b00t0x/WhateverXe)**, **[AMFIAnchor](https://github.com/b00t0x/AMFIAnchor)**, & **[WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics)** by **b00t0x** & contributors (and **XePlus** fork contributors) for Tiger Lake Xe-LP acceleration and CoreTrust anchoring.
+* **[XeGfx-intel-drivers](https://github.com/rodgod-rr/XeGfx-intel-drivers)** by **rodgod-rr** & contributors for Linux `i915` + GuC/HuC + Mesa ANV Metal 3 + H.264/HEVC/VP9/AV1 VideoToolbox acceleration on Intel Xe GPUs.
 * **[S0ixStandby](https://github.com/labrouss/S0ixStandby)** by **labrouss** & contributors, plus **DeepIdleInputWake** (`com.agostino64.DeepIdleInputWake`), for making native macOS S0ix Deep Idle (`PC10 = 99%`) possible on Modern Standby laptops.
 * **[Acidanthera](https://github.com/acidanthera)** for OpenCorePkg (`1.0.9`), Lilu (`1.7.3`), VirtualSMC (`1.3.9`), AppleALC (`1.9.9`), VoodooPS2, NVMeFix (`1.1.4`), and BrcmPatchRAM (`2.7.3`).
 * **[OpenIntelWireless](https://github.com/OpenIntelWireless)** & **ForbiddenItlwm / BTLEAdvFixup** contributors for modern Intel Wi-Fi & Bluetooth support on Sonoma–Tahoe.

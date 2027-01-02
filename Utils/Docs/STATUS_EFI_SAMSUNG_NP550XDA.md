@@ -32,7 +32,7 @@ Estado validado em hardware real com **macOS 15.8.5 Sequoia (`24H350`)**, **Open
 | :--- | :---: | :--- | :--- |
 | **Boot & Interface UEFI** | ✅ **100% Funcional** | OpenCore `1.0.9` + `OcBinaryData` + `UsbMouseDxe.efi` | `config.plist` validado pelo `ocvalidate 1.0.9` com **0 erros** (`DeviceColors`, `SimpleTextInputEx`); ícones `CapsLock`/`SdCard` no OpenCanopy. |
 | **Aceleração Gráfica Metal/OpenGL** | ✅ **100% Funcional** | `XePlus.kext` (`v0.0.6`) + `AMFIAnchor` (`0.1.2`) + `WhateverXe-Graphics` | Aceleração 3D nativa, `TGLCoherencyQualified = Yes`, `AppleIntelTGLCompat` (`0.8.1`), modo Host Scheduler (`-disablegfxfirmware`). |
-| **Decodificação de Vídeo (VDA)** | ✅ **100% Funcional** | `AppleIntelTGLGraphicsVADriver` | Aceleração em hardware para HEVC e H.264 (Safari, QuickTime, YouTube). |
+| **Decodificação de Vídeo (VDA)** | ✅ **H.264 HW** | `AppleIntelTGLGraphicsVADriver` | H.264 4K decode/encode em hardware (para HEVC/VP9/AV1 HW, ver guia [`XeGfx v0.3.2`](./GUIA_XEGFX_SAMSUNG_NP550XDA.md)). |
 | **Controle de Brilho & PWM** | ✅ **100% Funcional** | `SSDT-PNLF.aml` (`_UID = 19`) + hook PWM no `XePlus` | Slider fluido + restauração de `0xC8250` bit 31 e `0xC8254` (`17777`) após wake. |
 | **Teclas de Brilho (FN + F2 / F3)** | ✅ **100% Funcional** | `SSDT-SMSG.aml` (`_Q63`/`_Q64`) + `BrightnessKeys.kext` | Interceptação dos métodos `_Q63`/`_Q64` (`-> _X63`/`_X64`) notificando `GFX0.DD1F`. |
 | **Teclas de Volume e Mídia (FN)** | ✅ **100% Funcional** | `SSDT-VOLKEYSS.aml` + `VoodooPS2Controller.kext` (`v2.3.7`) | Scancodes em `Breakless PS2` e `Custom ADB Map`. |
@@ -88,6 +88,20 @@ A solução definitiva implementada na `v0.0.9` substitui o S3 quebrado pelo **D
   * `ForbiddenItlwm` (`0.8.0` Sonoma/Sequoia, `0.7.0` Tahoe), `BTLEAdvFixup` (`0.9.15` Sonoma/Sequoia, `0.9.13` Tahoe), `IntelBluetoothFirmware` (`2.5.4`), `CpuTscSync` (`1.1.2`).
 * **Quirks críticos de boot:** `Kernel -> Quirks -> AppleXcpmExtraMsrs = True` e `AppleXcpmForceBoost = True` são **obrigatórios** nesta CPU Tiger Lake-U com spoof `Cpuid1Data = E5060700` (desativar `AppleXcpmExtraMsrs` trava o boot em `[EB|#LOG:EXITBS:START]`).
 * **TRIM no SSD SATA:** Confirmado ativo via `Kernel -> Patch -> Enable TRIM for SSD` (`IOAHCIBlockStorage`), reportando `TRIM Support: Yes` e `S.M.A.R.T. status: Verified` no `LITEON CV8-CE128` (não é necessário rodar `trimforce enable`).
+
+---
+
+### 3.3. Testes Validados com o Driver Alternativo `XeGfx v0.3.2` (Pendrive USB)
+
+Como alternativa experimental ao `XePlus 0.0.6` (mantendo a EFI interna como fallback), o projeto **[`XeGfx v0.3.2`](https://github.com/rodgod-rr/XeGfx-intel-drivers)** foi validado integralmente nesta máquina (`8086:9A78`, macOS `15.8.5`), entregando:
+
+* **Stack Intel completo:** `i915 1.6.0` + `GuC 70.1.1` (SLPC + RC6) + `HuC 7.9.3` autenticado + Metal 3 (`9216 MB`) + `0` hangs e `0` falhas em `315.674+` quadros.
+* **Codecs em hardware completos (VideoToolbox & VideoProc):** H.264 (8K dec / 4K enc `84,5 fps`), **HEVC (8K dec / 4K enc `95,5 fps`)**, **VP9 (8K dec)** e **AV1 8/10-bit (4K dec, `467,8 fps` em 720p)**.
+* **Deep Idle `PC10 = 99%` preservado:** com `xeintelfbpower=229376` (painel eDP off + `refclk` off + **DC9**) + `-xefbsleep` + `-s0ixnogpureset`, acordando perfeitamente tanto por `pmset` quanto abrindo a tampa (com controle de brilho intacto).
+* **Transições suaves (`0` VBlanks perdidos):** `-xegfxvmguard` (`192 MB` de pool) + `/Library/XeGfx-G15/sem-sonda` + daemon [`Utils/instalar_xegfx_boost_daemon.sh`](../instalar_xegfx_boost_daemon.sh) (`boost_us=1500`, `boost_hold_ms=600`).
+* **Correção bônus no OpenCanopy `1.0.9`:** adicionados os 5 ícones obrigatórios (`CapsLock.icns`, `SdCard.icns`, `OpticalDrive.icns`, `NetworkBoot.icns`, `FirmwareSettings.icns`) em `EFI/OC/Resources/Image/Acidanthera/GoldenGateExt/` para evitar fallback para menu em texto.
+
+Documentação completa passo a passo, `boot-args`, comandos `ffmpeg`/VideoProc e rollback em **[`Utils/Docs/GUIA_XEGFX_SAMSUNG_NP550XDA.md`](./GUIA_XEGFX_SAMSUNG_NP550XDA.md)**.
 
 ---
 
